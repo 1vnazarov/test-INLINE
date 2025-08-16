@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тестовое задание</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .search-form {
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            padding: 8px;
+            width: 300px;
+        }
+
+        .search-btn {
+            padding: 8px 15px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .search-btn:disabled {
+            background: #cccccc;
+        }
+
+        .results {
+            margin-top: 20px;
+        }
+
+        .post {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+        }
+
+        .post-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .comment {
+            background: #f9f9f9;
+            padding: 10px;
+            margin: 5px 0;
+            border-left: 3px solid #4CAF50;
+        }
+
+        .highlight {
+            background-color: yellow;
+            font-weight: bold;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+    <script>
+        async function loadData() {
+            try {
+                const response = await fetch('filling_db.php')
+                const data = await response.json()
+                if (!response.ok) {
+                    throw new Error(`Ошибка: ${data}`)
+                }
+
+                console.log(`Загружено ${data.posts_count} записей и ${data.comments_count} комментариев`)
+            } catch (error) {
+                console.error('Ошибка при загрузке данных:', error)
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', loadData)
+    </script>
+
+    <h1>Поиск комментариев</h1>
+
+    <div class="search-form">
+        <input type="text" id="searchInput" class="search-input" placeholder="Введите минимум 3 символа">
+        <button id="searchBtn" class="search-btn" disabled>Найти</button>
+    </div>
+
+    <div id="results" class="results"></div>
+
+    <script>
+        const searchInput = document.getElementById('searchInput')
+        const searchBtn = document.getElementById('searchBtn')
+        const resultsDiv = document.getElementById('results')
+
+        searchInput.addEventListener('input', function() {
+            searchBtn.disabled = this.value.length < 3
+        })
+
+        searchBtn.addEventListener('click', async function() {
+            const searchText = searchInput.value.trim()
+            if (searchText.length < 3) return
+
+            try {
+                const response = await fetch(`search.php?q=${encodeURIComponent(searchText)}`)
+                const data = await response.json()
+
+                if (data.error) {
+                    resultsDiv.innerHTML = `<div class="error">${data.error}</div>`
+                    return
+                }
+
+                if (data.length === 0) {
+                    resultsDiv.innerHTML = '<div>Ничего не найдено</div>'
+                    return
+                }
+
+                let html = ''
+                data.forEach(post => {
+                    html += `
+                        <div class="post">
+                            <div class="post-title">${post.title}</div>
+                            ${post.comments.map(comment => `
+                                <div class="comment">
+                                    ${comment.body.replace(
+                        new RegExp(searchText, 'gi'),
+                        match => `<span class="highlight">${match}</span>`
+                    )}
+                                </div>
+                            `).join('')}
+                        </div>
+                    `
+                })
+
+                resultsDiv.innerHTML = html
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">Ошибка при выполнении поиска: ${error.message}</div>`
+            }
+        })
+
+    </script>
+</body>
+
+</html>
